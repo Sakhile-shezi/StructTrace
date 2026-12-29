@@ -1,0 +1,121 @@
+@using StructTrace.Web.Services.Documents
+@model DocumentFormViewModel
+@{
+    var editing = Model.Existing != null;
+    var heading = editing ? "Edit document" : "Upload a PDF";
+    ViewData["Title"] = heading;
+    var action = editing ? $"/Documents/Edit/{Model.Existing!.Id}" : "/Documents/Upload";
+}
+
+<section class="st-page-hero">
+    <div>
+        <div class="st-crumbs">
+            <a asp-controller="Home" asp-action="Index">StructTrace</a><span>/</span>
+            <a href="/Documents">Documents</a><span>/</span><span>@heading</span>
+        </div>
+        <h1>@heading</h1>
+        <p>@(editing ? Model.Existing!.FileName : "Students will find it under the topic you choose.")</p>
+    </div>
+</section>
+
+<partial name="~/Views/Admin/_AdminFlash.cshtml" />
+
+<div class="st-card">
+    <div class="st-card-header">
+        <h2>Details</h2>
+        <a class="st-btn st-btn--secondary st-btn--sm" href="/Documents">← All documents</a>
+    </div>
+    <div class="st-card-body">
+        <form action="@action" method="post" enctype="multipart/form-data" id="doc-form">
+            @Html.AntiForgeryToken()
+
+            @if (!editing)
+            {
+                <div class="st-field">
+                    <label asp-for="Form.File">PDF file</label>
+                    <input asp-for="Form.File" class="st-input" accept="application/pdf,.pdf" data-max="@DocumentRules.MaxFileBytes" />
+                    <span asp-validation-for="Form.File" id="file-error"></span>
+                    <p class="st-help">Up to @DocumentRules.Size(DocumentRules.MaxFileBytes). Your documents use @DocumentRules.Size(Model.UsedBytes) of @DocumentRules.Size(DocumentRules.MaxTotalBytes).</p>
+                </div>
+            }
+
+            <div class="st-field">
+                <label asp-for="Form.Topic">Topic</label>
+                <select asp-for="Form.Topic" class="st-input">
+                    <option value="">Choose a topic</option>
+                    @foreach (var group in DocumentRules.Groups)
+                    {
+                        <optgroup label="@group.Name">
+                            @foreach (var topic in group.Topics)
+                            {
+                                <option value="@topic">@topic</option>
+                            }
+                        </optgroup>
+                    }
+                    <optgroup label="Other">
+                        @foreach (var topic in Model.OtherTopics)
+                        {
+                            <option value="@topic">@topic</option>
+                        }
+                        <option value="@DocumentRules.NewTopic">New topic…</option>
+                    </optgroup>
+                </select>
+                <span asp-validation-for="Form.Topic"></span>
+            </div>
+
+            <div class="st-field" id="new-topic">
+                <label asp-for="Form.NewTopic">New topic name</label>
+                <input asp-for="Form.NewTopic" class="st-input" autocomplete="off" />
+                <span asp-validation-for="Form.NewTopic"></span>
+            </div>
+
+            <div class="st-field">
+                <label asp-for="Form.Title">Title@(editing ? "" : " (optional)")</label>
+                <input asp-for="Form.Title" class="st-input" autocomplete="off" />
+                <span asp-validation-for="Form.Title"></span>
+                @if (!editing)
+                {
+                    <p class="st-help">If you leave this empty, the file name is used.</p>
+                }
+            </div>
+
+            <div class="st-field">
+                <label asp-for="Form.Description">Description (optional)</label>
+                <textarea asp-for="Form.Description" class="st-input" rows="3"></textarea>
+                <span asp-validation-for="Form.Description"></span>
+            </div>
+
+            <button type="submit" class="st-btn st-btn--primary" id="doc-save">@(editing ? "Save" : "Upload")</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById("doc-form");
+            const save = document.getElementById("doc-save");
+            const label = save.textContent;
+            const topic = document.getElementById("Form_Topic");
+            const showNew = () => { document.getElementById("new-topic").hidden = topic.value !== "@DocumentRules.NewTopic"; };
+            topic.addEventListener("change", showNew);
+            showNew();
+
+            const file = document.getElementById("Form_File");
+            const tooBig = () => file && file.files[0] && file.files[0].size > Number(file.dataset.max);
+            const checkFile = () => {
+                const error = document.getElementById("file-error");
+                error.className = "field-validation-error";
+                error.textContent = tooBig() ? "That file is too large. The limit is @DocumentRules.Size(DocumentRules.MaxFileBytes)." : "";
+            };
+            if (file) file.addEventListener("change", checkFile);
+
+            form.addEventListener("submit", event => {
+                if (tooBig()) { event.preventDefault(); file.focus(); return; }
+                save.disabled = true;
+                save.textContent = file ? "Uploading…" : "Saving…";
+            });
+            window.addEventListener("pageshow", () => { save.disabled = false; save.textContent = label; showNew(); });
+        })();
+    </script>
+}

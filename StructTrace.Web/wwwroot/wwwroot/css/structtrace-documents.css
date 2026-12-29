@@ -1,0 +1,17 @@
+/* The /Documents page. */
+.doc-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.2rem; }
+.doc-tools input { flex: 1 1 240px; width: auto; }
+.doc-tools select { flex: 0 1 260px; width: auto; }
+.doc-tools .st-btn { margin-left: auto; }
+.doc-list { margin: 0; padding: 0; list-style: none; }
+.doc-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; padding: 0.95rem 1.25rem; border-top: 1px solid var(--st-border); }
+.doc-list li:first-child { border-top: 0; }
+.doc-list li[hidden], section[data-topic][hidden] { display: none; }
+.doc-text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.doc-title { font-weight: 700; }
+.doc-text p { margin: 0.15rem 0; color: var(--st-secondary); font-size: 0.9rem; }
+.doc-text small { display: block; color: var(--st-muted); }
+.doc-actions { display: flex; flex: none; flex-wrap: wrap; gap: 0.4rem; max-width: 100%; }
+.doc-actions form { margin: 0; }
+@media (max-width: 575.98px) { .doc-actions .st-btn { width: auto; } }
+.st-field[hidden] { display: none; }

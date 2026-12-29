@@ -1,0 +1,132 @@
+@using StructTrace.Web.Services.Documents
+@model DocumentListViewModel
+@{
+    ViewData["Title"] = "Documents";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var groups = Model.Documents
+        .GroupBy(d => d.Topic)
+        .OrderBy(g => DocumentRules.Order(g.Key))
+        .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/structtrace-documents.css" asp-append-version="true" />
+}
+
+<section class="st-page-hero">
+    <div>
+        <div class="st-crumbs"><a asp-controller="Home" asp-action="Index">StructTrace</a><span>/</span><span>Documents</span></div>
+        <h1>Study <span>documents</span></h1>
+        <p>Notes and papers for each topic. Read them here or download them.</p>
+    </div>
+</section>
+
+<partial name="~/Views/Admin/_AdminFlash.cshtml" />
+@if (ViewData["Error"] is string error)
+{
+    <div class="st-alert st-alert--error" role="alert">@error</div>
+}
+
+@if (isAdmin || groups.Count > 0)
+{
+    <div class="doc-tools">
+        @if (groups.Count > 0)
+        {
+            <input type="search" id="doc-search" class="st-input" placeholder="Search documents…" aria-label="Search documents" autocomplete="off" />
+            <select id="doc-topic" class="st-input" aria-label="Topic">
+                <option value="">All topics</option>
+                @foreach (var group in groups)
+                {
+                    <option value="@group.Key">@group.Key (@group.Count())</option>
+                }
+            </select>
+        }
+        @if (isAdmin)
+        {
+            <a class="st-btn st-btn--primary" href="/Documents/Upload">Upload a PDF</a>
+        }
+    </div>
+}
+
+@if (groups.Count == 0 && ViewData["Error"] == null)
+{
+    <div class="st-card"><div class="st-card-body"><p class="mb-0">@(isAdmin ? "No documents yet. Upload the first one." : "No documents yet.")</p></div></div>
+}
+
+@foreach (var group in groups)
+{
+    <section class="st-card mb-4" data-topic="@group.Key">
+        <div class="st-card-header">
+            <h2>@group.Key</h2>
+            @if (DocumentRules.PageOf(group.Key) is string topicUrl)
+            {
+                <a href="@topicUrl">Open the topic</a>
+            }
+        </div>
+        <ul class="doc-list">
+            @foreach (var d in group)
+            {
+                <li data-search="@($"{d.Title} {d.Description} {d.Topic}".ToLowerInvariant())">
+                    <div class="doc-text">
+                        <a class="doc-title" href="/Documents/Open/@d.Id" target="_blank" rel="noopener">@d.Title</a>
+                        @if (d.Description != null)
+                        {
+                            <p>@d.Description</p>
+                        }
+                        <small>PDF, @DocumentRules.Size(d.SizeBytes), added @d.UploadedAtUtc.ToString("d MMM yyyy")</small>
+                    </div>
+                    <div class="doc-actions">
+                        <a class="st-btn st-btn--secondary st-btn--sm" href="/Documents/Open/@d.Id" target="_blank" rel="noopener" aria-label="View @d.Title">View</a>
+                        <a class="st-btn st-btn--secondary st-btn--sm" href="/Documents/Download/@d.Id" aria-label="Download @d.Title">Download</a>
+                        @if (isAdmin)
+                        {
+                            <a class="st-btn st-btn--secondary st-btn--sm" href="/Documents/Edit/@d.Id" aria-label="Edit @d.Title">Edit</a>
+                            <form action="/Documents/Delete/@d.Id" method="post" data-confirm="Delete “@d.Title”? This cannot be undone.">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="st-btn st-btn--danger st-btn--sm" aria-label="Delete @d.Title">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+<p id="doc-none" hidden>No documents match your search.</p>
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll("form[data-confirm]").forEach(form =>
+                form.addEventListener("submit", event => {
+                    if (!confirm(form.dataset.confirm)) event.preventDefault();
+                }));
+
+            const search = document.getElementById("doc-search");
+            const topic = document.getElementById("doc-topic");
+            if (!search) return;
+
+            const sections = [...document.querySelectorAll("section[data-topic]")];
+            const update = () => {
+                const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+                let shown = 0;
+                sections.forEach(section => {
+                    let inSection = 0;
+                    section.querySelectorAll("li").forEach(item => {
+                        const hit = (!topic.value || topic.value === section.dataset.topic) &&
+                            words.every(word => item.dataset.search.includes(word));
+                        item.hidden = !hit;
+                        if (hit) inSection++;
+                    });
+                    section.hidden = inSection === 0;
+                    shown += inSection;
+                });
+                document.getElementById("doc-none").hidden = shown > 0;
+            };
+            search.addEventListener("input", update);
+            topic.addEventListener("change", update);
+            window.addEventListener("pageshow", update);
+        })();
+    </script>
+}

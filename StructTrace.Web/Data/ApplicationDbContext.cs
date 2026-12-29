@@ -22,6 +22,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     // AI exam notes: each user's personal notes per AIVisual problem.
     public DbSet<AiNote> AiNotes => Set<AiNote>();
 
+    // PDFs that administrators upload, grouped by topic.
+    public DbSet<StudyDocument> StudyDocuments => Set<StudyDocument>();
+    public DbSet<StudyDocumentFile> StudyDocumentFiles => Set<StudyDocumentFile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -61,6 +65,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(d => d.Embedding)
                   .HasMethod("hnsw")
                   .HasOperators("vector_cosine_ops");
+        });
+
+        // Uploaded PDFs: the file is deleted together with its details.
+        modelBuilder.Entity<StudyDocument>().HasIndex(d => d.Topic);
+
+        modelBuilder.Entity<StudyDocumentFile>(entity =>
+        {
+            entity.HasKey(f => f.StudyDocumentId);
+            entity.HasOne(f => f.Document)
+                  .WithOne()
+                  .HasForeignKey<StudyDocumentFile>(f => f.StudyDocumentId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // AI exam notes: one note per user per problem, removed with the account.

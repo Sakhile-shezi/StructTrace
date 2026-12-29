@@ -11,6 +11,7 @@ using Pgvector.EntityFrameworkCore;
 using StructTrace.Web.Data;
 using StructTrace.Web.Endpoints;
 using StructTrace.Web.Models;
+using StructTrace.Web.Services.Documents;
 using StructTrace.Web.Services.Email;
 using StructTrace.Web.Services.Progress;
 using StructTrace.Web.Services.Search;
@@ -192,6 +193,9 @@ builder.Services.AddScoped<IProgressStore, EfProgressStore>();
 builder.Services.AddSingleton<SearchCatalog>();
 builder.Services.AddHostedService<SearchIndexer>();
 builder.Services.AddScoped<SiteSearchService>();
+
+// PDFs that administrators upload (/Documents), stored in Neon.
+builder.Services.AddScoped<IDocumentStore, EfDocumentStore>();
 
 // ==========================================
 // 2d. COMPRESSION FOR STATIC FILES

@@ -1,0 +1,369 @@
+/* =====================================================================
+   StructTrace - shared top bar for DSAVisual and AIVisual pages.
+   Drawn by /js/visualizer-guard.js. It copies the main site navbar
+   (Views/Shared/_Layout.cshtml + structtrace-theme.css) value for value,
+   so the bar looks the same on every page of the site.
+   ===================================================================== */
+
+.st-topbar,
+.st-topbar *,
+.st-topbar *::before,
+.st-topbar *::after {
+    box-sizing: border-box;
+}
+
+.st-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    /* AIVisual scales its pages (View size). Undo that here so the bar
+       is the same size as on the rest of the site. */
+    zoom: calc(1 / var(--aiv-scale, 1));
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.25);
+    color: #e2e8f0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.st-topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 54px;
+    padding: 0.35rem 1.5rem;
+}
+
+.st-topbar a {
+    text-decoration: none;
+}
+
+.st-topbar-brand {
+    margin-right: 1.5rem;
+    color: #ffffff;
+    font-size: 1.28rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+}
+
+    .st-topbar-brand span {
+        color: #38bdf8;
+    }
+
+.st-topbar-menu {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+}
+
+.st-topbar-links {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+    .st-topbar-links a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.4rem 0.8rem;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        color: #94a3b8;
+        font-size: 0.88rem;
+        font-weight: 650;
+        white-space: nowrap;
+        transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+        .st-topbar-links a:hover {
+            background: rgba(148, 163, 184, 0.12);
+            color: #ffffff;
+        }
+
+        .st-topbar-links a.active {
+            background: #172540;
+            border-color: #334155;
+            color: #ffffff;
+        }
+
+    .st-topbar-links i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .st-topbar-links a.is-dsa i { background: #38bdf8; }
+    .st-topbar-links a.is-ai i { background: #a78bfa; }
+
+.st-topbar-user {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.st-topbar-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.2rem 0.7rem 0.2rem 0.2rem;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    color: #e2e8f0;
+    font-size: 0.85rem;
+    font-weight: 650;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+    .st-topbar-chip:hover {
+        background: #172540;
+        border-color: #475569;
+        color: #e2e8f0;
+    }
+
+.st-topbar-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+}
+
+.st-topbar-missing {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #0f172a;
+    border-radius: 50%;
+    background: #f59e0b;
+}
+
+.st-topbar-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.2;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+    .st-topbar-pill:hover { background: rgba(148, 163, 184, 0.14); color: #ffffff; }
+
+.st-topbar-pill-admin { border-color: #92400e; color: #fcd34d; }
+.st-topbar-pill-admin:hover { background: #78350f; color: #ffffff; }
+
+.st-topbar-pill-logout { border-color: #7f1d1d; color: #fca5a5; }
+.st-topbar-pill-logout:hover { background: #7f1d1d; color: #ffffff; }
+
+.st-topbar a:focus-visible,
+.st-topbar button:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+.st-topbar-toggle {
+    display: none;
+    margin-left: auto;
+    padding: 0.3rem 0.65rem;
+    background: transparent;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (max-width: 991.98px) {
+    .st-topbar-inner {
+        padding: 0.35rem 1rem;
+    }
+
+    .st-topbar-toggle {
+        display: inline-block;
+    }
+
+    .st-topbar-menu {
+        display: none;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem 0 0.4rem;
+    }
+
+    .st-topbar.is-open .st-topbar-menu {
+        display: flex;
+    }
+
+    .st-topbar-links {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: 0.6rem;
+    }
+
+    .st-topbar-user {
+        padding-top: 0.6rem;
+        border-top: 1px solid #1e293b;
+    }
+}
+
+.st-documents { box-sizing: border-box; margin: 1.5rem 0; padding: 1.1rem 1.3rem; background: #ffffff; border: 1px solid #dce4ef; border-radius: 14px; color: #172033; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; text-align: left; }
+.st-documents h2 { margin: 0 0 0.4rem; color: #0f172a; font-size: 1.1rem; }
+.st-documents ul { margin: 0; padding: 0; list-style: none; }
+.st-documents li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; margin: 0; padding: 0.6rem 0; border-top: 1px solid #e8eef6; }
+.st-documents li:first-child { border-top: 0; }
+.st-documents li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.st-documents a { color: #1d4ed8; font-weight: 700; }
+.st-documents small { margin-left: 0.6rem; color: #64748b; font-size: 0.82rem; }
+.st-documents p { margin: 0.1rem 0 0; color: #52627a; font-size: 0.9rem; }
+
+@media print {
+    .st-topbar {
+        display: none;
+    }
+}
+
+
+/* =====================================================================
+   Hide / show the visualizer menu bar (topics / modules)
+   --st-subbar is the height of that bar; pages use it to place sticky
+   sidebars and section jumps under the bars.
+   ===================================================================== */
+
+html {
+    --st-subbar: 49px;
+}
+
+html.st-subbar-hidden {
+    --st-subbar: 0px;
+}
+
+.st-subbar-hide {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin-left: 0.35rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #94a3b8;
+    font-size: 0.8rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+    .st-subbar-hide:hover {
+        background: #1e293b;
+        color: #ffffff;
+    }
+
+.st-subbar-show {
+    position: fixed;
+    top: 55px;
+    right: 24px;
+    z-index: 1049;
+    display: none;
+    zoom: calc(1 / var(--aiv-scale, 1));
+    padding: 3px 12px 5px;
+    background: #162033;
+    border: 1px solid #24324a;
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 6px 14px rgba(2, 6, 23, 0.25);
+    color: #cbd5e1;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+    .st-subbar-show:hover {
+        background: #1e293b;
+        color: #ffffff;
+    }
+
+.st-subbar-hide:focus-visible,
+.st-subbar-show:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+@media (min-width: 761px) {
+    html.st-subbar-hidden .ai-header,
+    html.st-subbar-hidden .site-header {
+        display: none;
+    }
+
+    html.st-subbar-hidden .st-subbar-show {
+        display: block;
+    }
+}
+
+/* Phones: the menu bar scrolls away by itself, so no arrow there. */
+@media (max-width: 760px) {
+    html {
+        --st-subbar: 0px;
+    }
+
+    .st-subbar-hide {
+        display: none;
+    }
+}
+
+
+/* =====================================================================
+   Phones: a hint under drawings that scroll sideways (visualizer-guard.js)
+   ===================================================================== */
+
+.st-swipe-hint {
+    display: none;
+    margin: 6px 0 0;
+    color: #64748b;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+}
+
+    .st-swipe-hint.is-on {
+        display: block;
+    }
+
+.st-swipe {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+/* Small laptops: keep the whole top bar on one line. */
+@media (min-width: 992px) and (max-width: 1099.98px) {
+    .st-topbar-brand { margin-right: 0.6rem; }
+    .st-topbar-links a { padding-left: 0.55rem; padding-right: 0.55rem; }
+    .st-topbar-name { display: none; }
+    .st-topbar-chip { padding-right: 0.2rem; }
+}
