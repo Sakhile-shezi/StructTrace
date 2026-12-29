@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Mail;
 using System.Text;
 using Microsoft.Extensions.Options;
@@ -10,7 +10,7 @@ namespace StructTrace.Web.Services.Email;
 ///   1. Email:PickupDirectory set      -> writes an .eml file there.
 ///   2. Host, UserName and Password set -> sends through SMTP.
 ///   3. Nothing configured              -> in Development, writes an .eml file to
-///                                         App_Data/outbox; otherwise logs a warning.
+///                                         App_Data/outbox; otherwise it fails.
 /// </summary>
 public sealed class SmtpEmailDelivery
 {
@@ -40,11 +40,8 @@ public sealed class SmtpEmailDelivery
 
         if (string.IsNullOrWhiteSpace(pickup) && !settings.CanSend)
         {
-            _logger.LogWarning(
-                "Email is not configured, so \"{Subject}\" to {Recipient} was not sent. " +
-                "Fill in the Email section (see INSTALL-EMAIL.md).",
-                email.Subject, email.ToAddress);
-            return;
+            throw new EmailRejectedException(
+                "Email is not set up. Add Email__BrevoApiKey and Email__FromAddress (see INSTALL-EMAIL.md).");
         }
 
         var fromAddress = string.IsNullOrWhiteSpace(settings.SenderAddress)

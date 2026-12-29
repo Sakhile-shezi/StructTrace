@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 
 namespace StructTrace.Web.Services.Email;
@@ -94,6 +94,32 @@ public static class EmailTemplates
             $"If it was not you, reset it straight away: {forgot}\n";
 
         return new EmailMessage(toAddress, displayName, "Your StructTrace password was changed", html, text);
+    }
+
+    /// <summary>
+    /// A message an administrator wrote. It is plain text: anything that looks like HTML
+    /// is shown as typed, and an empty line starts a new paragraph.
+    /// </summary>
+    public static EmailMessage Announcement(string toAddress, string displayName, string subject, string message, string siteUrl)
+    {
+        var name = string.IsNullOrWhiteSpace(displayName) ? "there" : displayName.Trim();
+        var home = siteUrl.TrimEnd('/') + "/";
+        var paragraphs = message.Replace("\r\n", "\n").Trim()
+            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var why = "You are receiving this email because you have a StructTrace account.";
+
+        var html = Layout(
+            preheader: subject,
+            heading: Encode(subject),
+            body:
+                Paragraph($"Hi {Encode(name)},") +
+                string.Concat(paragraphs.Select(p => Paragraph(Encode(p).Replace("\n", "<br>")))) +
+                Button("Open StructTrace", home) +
+                Small(why));
+
+        var text = $"Hi {name},\n\n{string.Join("\n\n", paragraphs)}\n\nOpen StructTrace: {home}\n\n{why}\n";
+
+        return new EmailMessage(toAddress, displayName, subject, html, text);
     }
 
     /// <summary>Wraps any HTML from Identity's own pages in the same layout.</summary>

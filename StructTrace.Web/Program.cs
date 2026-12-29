@@ -106,14 +106,22 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 
 // ==========================================
 // 2b. EMAIL (welcome email + password reset)
-// Settings come from the "Email" section of appsettings.json and user
-// secrets (see INSTALL-EMAIL.md). Emails are queued and sent in the
+// Sent through Brevo when Email:BrevoApiKey is set, otherwise through SMTP.
+// Settings come from the "Email" section of appsettings.json, user secrets
+// or environment variables (see INSTALL-EMAIL.md). Emails are queued and sent in the
 // background so pages never wait for the mail server.
 // ==========================================
 
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHttpClient(BrevoEmailDelivery.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri("https://api.brevo.com/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddSingleton<BrevoEmailDelivery>();
 builder.Services.AddSingleton<SmtpEmailDelivery>();
+builder.Services.AddSingleton<EmailDelivery>();
 builder.Services.AddHostedService<EmailBackgroundService>();
 builder.Services.AddScoped<AppEmails>();
 builder.Services.AddSingleton<IEmailSender, QueuedEmailSender>();

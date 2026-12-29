@@ -1,19 +1,33 @@
-﻿namespace StructTrace.Web.Services.Email;
+namespace StructTrace.Web.Services.Email;
 
 /// <summary>
-/// The "Email" section of appsettings.json / user secrets.
+/// The "Email" section of appsettings.json / user secrets / environment variables.
 ///
-/// Gmail example (needs 2-Step Verification and an App Password):
+/// Brevo (use this on Render: its free plan blocks the SMTP ports):
+///   BrevoApiKey = an API key from Brevo,
+///   FromAddress = a sender address that is verified in Brevo.
+///
+/// Gmail over SMTP (works on your own computer; needs 2-Step Verification
+/// and an App Password):
 ///   Host = smtp.gmail.com, Port = 587, EnableSsl = true,
 ///   UserName = your Gmail address, Password = the 16-letter App Password,
 ///   FromAddress = the same Gmail address.
 ///
 /// Port 587 (STARTTLS) is required: the .NET SMTP client cannot use port 465.
-/// Keep the password out of appsettings.json - store it with:
-///   dotnet user-secrets set "Email:Password" "your-app-password"
+/// Keep the key and the password out of appsettings.json - store them with:
+///   dotnet user-secrets set "Email:BrevoApiKey" "your-api-key"
 /// </summary>
 public sealed class EmailSettings
 {
+    /// <summary>When set, emails go through Brevo's web API instead of SMTP.</summary>
+    public string BrevoApiKey { get; set; } = "";
+
+    /// <summary>
+    /// The most people an administrator can email at once. Brevo's free plan sends
+    /// 300 emails a day, so this leaves room for welcome and password-reset emails.
+    /// </summary>
+    public int MaxBroadcastRecipients { get; set; } = 250;
+
     public string Host { get; set; } = "";
 
     public int Port { get; set; } = 587;
@@ -34,6 +48,9 @@ public sealed class EmailSettings
     /// </summary>
     public string? PickupDirectory { get; set; }
 
+    public bool UsesBrevo => !string.IsNullOrWhiteSpace(BrevoApiKey);
+
+    /// <summary>True when the SMTP settings are filled in.</summary>
     public bool CanSend =>
         !string.IsNullOrWhiteSpace(Host) &&
         !string.IsNullOrWhiteSpace(UserName) &&
