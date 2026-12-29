@@ -373,3 +373,6 @@ FodyWeavers.xsd
 # Environment files
 .env
 .env.*
+
+# Saved test emails. They can contain working password-reset links.
+App_Data/

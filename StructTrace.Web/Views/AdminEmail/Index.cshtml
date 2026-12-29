@@ -12,7 +12,7 @@
         </div>
         <span class="st-kicker">Administrator</span>
         <h1>Email <span>users</span></h1>
-        <p>Write one message and send it to everyone who has an account.</p>
+        <p>Write one message and send it to everyone, or to the people you choose.</p>
     </div>
 </section>
 
@@ -56,8 +56,23 @@
                 <select asp-for="Form.Audience" class="st-input">
                     <option value="Everyone" data-count="@Model.EveryoneCount">Everyone (@Model.EveryoneCount)</option>
                     <option value="Students" data-count="@Model.StudentCount">Students only (@Model.StudentCount)</option>
+                    <option value="Selected">Selected people</option>
                 </select>
                 <p class="st-help">Locked accounts are left out. You can email up to @Model.MaxRecipients people at a time.</p>
+            </div>
+
+            <div class="st-field" id="email-people">
+                <label for="find-person">Choose people</label>
+                <input type="search" id="find-person" class="st-input" placeholder="Search name or e-mail…" autocomplete="off" />
+                <div class="email-people-list" role="group" aria-label="People">
+                    @foreach (var person in Model.People)
+                    {
+                        <label>
+                            <input type="checkbox" name="Form.SelectedIds" value="@person.Id" checked="@Model.Form.SelectedIds.Contains(person.Id)" />
+                            <span>@UserDisplay.Name(person.DisplayName, person.Email) <small>@person.Email</small></span>
+                        </label>
+                    }
+                </div>
             </div>
 
             <div class="st-field">
@@ -81,20 +96,49 @@
     </div>
 </div>
 
+@section Styles {
+    <style>
+        .email-people-list { max-height: 260px; margin-top: 0.5rem; padding: 0.35rem 0.8rem; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .email-people-list label { display: flex; gap: 0.6rem; margin: 0; padding: 0.4rem 0; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+        .email-people-list label[hidden] { display: none; }
+        .email-people-list input { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; }
+        .email-people-list span { min-width: 0; overflow-wrap: anywhere; }
+        .email-people-list small { display: block; color: var(--st-muted); font-weight: 400; }
+    </style>
+}
+
 @section Scripts {
     <script>
         (function () {
             const audience = document.getElementById("Form_Audience");
             const button = document.getElementById("send-all");
-            const count = () => Number(audience.selectedOptions[0].dataset.count);
+            const chooser = document.getElementById("email-people");
+            const search = document.getElementById("find-person");
+            const labels = [...chooser.querySelectorAll(".email-people-list label")];
+            const picking = () => audience.value === "Selected";
+            const count = () => picking()
+                ? labels.filter(label => label.querySelector("input").checked).length
+                : Number(audience.selectedOptions[0].dataset.count);
             const people = () => `${count()} ${count() === 1 ? "person" : "people"}`;
-            const update = () => { button.textContent = `Send to ${people()}`; };
+            const update = () => {
+                chooser.hidden = !picking();
+                button.textContent = `Send to ${people()}`;
+            };
 
-            audience.addEventListener("change", update);
+            document.getElementById("email-form").addEventListener("change", update);
+            window.addEventListener("pageshow", update);
             update();
 
+            search.addEventListener("input", () => {
+                const wanted = search.value.trim().toLowerCase();
+                labels.forEach(label => { label.hidden = !label.textContent.toLowerCase().includes(wanted); });
+            });
+
+            // Enter in the search box must not send the email.
+            search.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
+
             button.addEventListener("click", (event) => {
-                if (!confirm(`Send this email to ${people()}? You can't take it back.`)) event.preventDefault();
+                if (count() > 0 && !confirm(`Send this email to ${people()}? You can't take it back.`)) event.preventDefault();
             });
         })();
     </script>

@@ -9,7 +9,7 @@ using StructTrace.Web.Services.Email;
 namespace StructTrace.Web.Controllers;
 
 /// <summary>
-/// Lets an administrator email every user, or only the students.
+/// Lets an administrator email every user, only the students, or the people they pick.
 /// Locked accounts are left out. Each person gets their own email,
 /// so nobody sees anybody else's address.
 /// </summary>
@@ -54,7 +54,7 @@ public class AdminEmailController : Controller
         try
         {
             await _delivery.DeliverAsync(Compose(me, form), cancellationToken);
-            ViewData["Success"] = $"Test sent to {me.Email}. Check it, then send it to everyone.";
+            ViewData["Success"] = $"Test sent to {me.Email}. Check it, then send the real one.";
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -72,12 +72,14 @@ public class AdminEmailController : Controller
     {
         if (!ModelState.IsValid) return await FormAsync(form);
 
-        var recipients = await RecipientsAsync(form.Audience);
+        var recipients = await RecipientsAsync(form.Audience, form.SelectedIds);
         var max = _settings.CurrentValue.MaxBroadcastRecipients;
 
         if (recipients.Count == 0)
         {
-            ViewData["Error"] = "Nobody matches that choice, so nothing was sent.";
+            ViewData["Error"] = form.Audience == EmailAudience.Selected
+                ? "Tick at least one person. Nothing was sent."
+                : "Nobody matches that choice, so nothing was sent.";
             return await FormAsync(form);
         }
 
@@ -105,22 +107,32 @@ public class AdminEmailController : Controller
 
     // ---------- helpers ----------
 
-    private async Task<IActionResult> FormAsync(AdminEmailForm form) =>
-        View("Index", new AdminEmailViewModel
+    private async Task<IActionResult> FormAsync(AdminEmailForm form)
+    {
+        var people = await RecipientsAsync(EmailAudience.Everyone);
+
+        return View("Index", new AdminEmailViewModel
         {
             Form = form,
-            EveryoneCount = (await RecipientsAsync(EmailAudience.Everyone)).Count,
+            People = people.OrderBy(u => UserDisplay.Name(u.DisplayName, u.Email), StringComparer.OrdinalIgnoreCase).ToList(),
+            EveryoneCount = people.Count,
             StudentCount = (await RecipientsAsync(EmailAudience.Students)).Count,
             MaxRecipients = _settings.CurrentValue.MaxBroadcastRecipients,
             MyEmail = (await _userManager.GetUserAsync(User))?.Email ?? "",
             Latest = _queue.LatestBroadcast
         });
+    }
 
-    private async Task<List<ApplicationUser>> RecipientsAsync(EmailAudience audience)
+    private async Task<List<ApplicationUser>> RecipientsAsync(EmailAudience audience, ICollection<string>? selectedIds = null)
     {
         var users = audience == EmailAudience.Students
             ? await _userManager.GetUsersInRoleAsync(AppRoles.Student)
             : await _userManager.Users.ToListAsync();
+
+        if (audience == EmailAudience.Selected)
+        {
+            users = users.Where(u => selectedIds?.Contains(u.Id) == true).ToList();
+        }
 
         var now = DateTimeOffset.UtcNow;
 
