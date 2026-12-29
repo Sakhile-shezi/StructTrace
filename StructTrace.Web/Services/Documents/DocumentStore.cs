@@ -18,6 +18,9 @@ public interface IDocumentStore
 /// <summary>Keeps the PDFs in Neon PostgreSQL.</summary>
 public sealed class EfDocumentStore : IDocumentStore
 {
+    // The normal limit is 30 seconds, which a large PDF can pass on a slow internet connection.
+    private static readonly TimeSpan FileTimeout = TimeSpan.FromMinutes(5);
+
     private readonly ApplicationDbContext _db;
 
     public EfDocumentStore(ApplicationDbContext db) => _db = db;
@@ -31,17 +34,21 @@ public sealed class EfDocumentStore : IDocumentStore
     public Task<StudyDocument?> FindAsync(int id, CancellationToken ct = default) =>
         _db.StudyDocuments.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
 
-    public Task<byte[]?> ReadAsync(int id, CancellationToken ct = default) =>
-        _db.StudyDocumentFiles.AsNoTracking()
+    public Task<byte[]?> ReadAsync(int id, CancellationToken ct = default)
+    {
+        _db.Database.SetCommandTimeout(FileTimeout);
+        return _db.StudyDocumentFiles.AsNoTracking()
             .Where(f => f.StudyDocumentId == id)
             .Select(f => (byte[]?)f.Content)
             .FirstOrDefaultAsync(ct);
+    }
 
     public async Task<long> UsedBytesAsync(CancellationToken ct = default) =>
         await _db.StudyDocuments.SumAsync(d => (long?)d.SizeBytes, ct) ?? 0;
 
     public async Task AddAsync(StudyDocument document, byte[] content, CancellationToken ct = default)
     {
+        _db.Database.SetCommandTimeout(FileTimeout);
         _db.StudyDocumentFiles.Add(new StudyDocumentFile { Document = document, Content = content });
         await _db.SaveChangesAsync(ct);
     }

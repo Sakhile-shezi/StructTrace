@@ -129,7 +129,17 @@ public class DocumentsController : Controller
             SizeBytes = content.Length
         };
 
-        await _store.AddAsync(document, content, ct);
+        try
+        {
+            await _store.AddAsync(document, content, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Could not save {FileName} ({Size}).", fileName, DocumentRules.Size(content.Length));
+            ModelState.AddModelError("Form.File",
+                "The PDF couldn't be saved because the connection to the database failed. Choose the file and try again.");
+            return await FormAsync(form, null, ct);
+        }
 
         TempData["AdminMessage"] = $"“{document.Title}” was added to {document.Topic}. You can add another one.";
         return RedirectToAction(nameof(Upload), new { topic = document.Topic });
