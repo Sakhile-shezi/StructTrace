@@ -59,6 +59,18 @@ public class BrevoEmailDeliveryTests
         Assert.DoesNotContain(new string('a', 71), payload);
     }
 
+    [Fact]
+    public void Replies_go_to_the_sender_unless_another_address_is_set()
+    {
+        var settings = Settings();
+        string ReplyTo() => JsonDocument.Parse(JsonSerializer.Serialize(BrevoEmailDelivery.Payload(Mail, settings)))
+            .RootElement.GetProperty("replyTo").GetProperty("email").GetString()!;
+
+        Assert.Equal("sender@example.com", ReplyTo());
+        settings.ReplyTo = "help@example.com";
+        Assert.Equal("help@example.com", ReplyTo());
+    }
+
     private sealed class FakeBrevo(HttpStatusCode status, string answer) : HttpMessageHandler, IHttpClientFactory
     {
         public string? Url, Key, Body;

@@ -64,6 +64,8 @@ public sealed class BrevoEmailDelivery
     public static Dictionary<string, object> Payload(EmailMessage email, EmailSettings settings) => new()
     {
         ["sender"] = Person(settings.SenderAddress, settings.FromName),
+        // Brevo replaces a Gmail sender with its own address, so say where replies must go.
+        ["replyTo"] = Person(settings.ReplyAddress, settings.FromName),
         ["to"] = new[] { Person(email.ToAddress, email.ToName) },
         ["subject"] = email.Subject,
         ["htmlContent"] = email.HtmlBody,

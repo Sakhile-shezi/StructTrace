@@ -42,6 +42,12 @@ public sealed class EmailSettings
 
     public string FromName { get; set; } = "StructTrace";
 
+    /// <summary>Optional. Where replies go. When empty, they go to the sender address.</summary>
+    public string ReplyTo { get; set; } = "";
+
+    public string ReplyAddress =>
+        string.IsNullOrWhiteSpace(ReplyTo) ? SenderAddress : ReplyTo;
+
     /// <summary>
     /// Optional. When set, emails are written to this folder as .eml files
     /// instead of being sent. Handy for testing without a mail account.
